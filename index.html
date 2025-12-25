@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Lab Buddy | Booking System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(226, 232, 240, 0.8);
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+        }
+
+        .input-field {
+            transition: all 0.2s ease;
+            border: 1px solid #e2e8f0;
+        }
+
+        .input-field:focus {
+            border-color: #3b82f6;
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+
+        .btn-primary {
+            background-color: #0f172a;
+            color: white;
+            transition: all 0.2s ease;
+        }
+
+        .btn-primary:hover {
+            background-color: #1e293b;
+            transform: translateY(-1px);
+        }
+
+        .loader {
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid #3b82f6;
+            border-radius: 50%;
+            width: 16px;
+            height: 16px;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+            margin-right: 8px;
+            vertical-align: middle;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .hidden { display: none; }
+    </style>
+</head>
+<body class="min-h-screen p-4 md:p-8">
+
+    <div class="max-w-2xl mx-auto">
+        <!-- Header -->
+        <div class="text-center mb-10">
+            <h1 class="text-3xl font-semibold text-slate-900">My Lab Buddy (MLB)</h1>
+            <p class="text-slate-500 mt-2">Minimalist Lab Booking & Retrieval System</p>
+        </div>
+
+        <!-- Main Navigation -->
+        <div class="flex gap-4 mb-8 justify-center">
+            <button onclick="switchTab('post')" id="tab-post" class="px-6 py-2 rounded-full font-medium transition-all bg-slate-900 text-white shadow-lg">doPost (mlb)</button>
+            <button onclick="switchTab('get')" id="tab-get" class="px-6 py-2 rounded-full font-medium transition-all bg-white text-slate-600 border border-slate-200">doGet (mlb)</button>
+        </div>
+
+        <!-- Post Data Form -->
+        <div id="section-post" class="glass-card rounded-2xl p-6 md:p-8">
+            <h2 class="text-xl font-medium mb-6 text-slate-800">New Lab Booking</h2>
+            <form id="bookingForm" class="space-y-4">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="flex flex-col gap-1">
+                        <label class="text-sm font-medium text-slate-600">Patient Name</label>
+                        <input type="text" name="patientName" required class="input-field rounded-lg px-4 py-2.5" placeholder="Enter Patient Name">
+                    </div>
+                    <div class="flex flex-col gap-1">
+                        <label class="text-sm font-medium text-slate-600">Phone Number</label>
+                        <input type="tel" name="phoneNumber" required class="input-field rounded-lg px-4 py-2.5" placeholder="Enter Phone Number">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="flex flex-col gap-1">
+                        <label class="text-sm font-medium text-slate-600">Lab Selection</label>
+                        <select name="labSelection" required class="input-field rounded-lg px-4 py-2.5 bg-white">
+                            <option value="">Select a Lab</option>
+                            <option value="Prognosis Laboratories">Prognosis Laboratories</option>
+                            <option value="Healthians">Healthians</option>
+                            <option value="House of Diagnostics">House of Diagnostics</option>
+                        </select>
+                    </div>
+                    <div class="flex flex-col gap-1">
+                        <label class="text-sm font-medium text-slate-600">Preferred Date</label>
+                        <input type="date" name="bookingDate" required class="input-field rounded-lg px-4 py-2.5">
+                    </div>
+                </div>
+
+                <div class="flex flex-col gap-1">
+                    <label class="text-sm font-medium text-slate-600">Lab Test(s)</label>
+                    <input type="text" name="labTest" required class="input-field rounded-lg px-4 py-2.5" placeholder="e.g., Blood Sugar, Vitamin D">
+                </div>
+
+                <button type="submit" id="submitBtn" class="w-full btn-primary py-3 rounded-xl font-semibold mt-4 flex items-center justify-center">
+                    <span id="submitLoader" class="loader hidden"></span>
+                    Confirm Booking
+                </button>
+            </form>
+            
+            <div id="postSuccess" class="hidden mt-6 p-4 bg-emerald-50 border border-emerald-100 rounded-xl text-emerald-800 text-sm">
+                <p class="font-bold">Booking Successful!</p>
+                <p class="mt-1">Booking ID: <span id="newBookingID" class="font-mono font-bold text-lg block my-1"></span></p>
+                <p>Please save this ID to retrieve your records later.</p>
+            </div>
+        </div>
+
+        <!-- Get Data Form -->
+        <div id="section-get" class="glass-card rounded-2xl p-6 md:p-8 hidden">
+            <h2 class="text-xl font-medium mb-6 text-slate-800">Retrieve Booking</h2>
+            <div class="space-y-4">
+                <div class="flex flex-col gap-1">
+                    <label class="text-sm font-medium text-slate-600">Booking ID</label>
+                    <input type="text" id="searchID" class="input-field rounded-lg px-4 py-2.5" placeholder="Enter ID (e.g., LAB-XXXX)">
+                </div>
+                <div class="flex flex-col gap-1">
+                    <label class="text-sm font-medium text-slate-600">Phone Number</label>
+                    <input type="tel" id="searchPhone" class="input-field rounded-lg px-4 py-2.5" placeholder="Enter Registered Phone">
+                </div>
+                <button onclick="fetchBooking()" id="fetchBtn" class="w-full btn-primary py-3 rounded-xl font-semibold mt-4 flex items-center justify-center">
+                    <span id="fetchLoader" class="loader hidden"></span>
+                    Fetch Details
+                </button>
+            </div>
+
+            <!-- Result Display -->
+            <div id="bookingResult" class="hidden mt-8 border-t border-slate-100 pt-6">
+                <div class="space-y-4">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <p class="text-xs text-slate-400 uppercase font-bold tracking-wider">Patient</p>
+                            <p id="resName" class="text-slate-800 font-medium">-</p>
+                        </div>
+                        <div>
+                            <p class="text-xs text-slate-400 uppercase font-bold tracking-wider">Date</p>
+                            <p id="resDate" class="text-slate-800 font-medium">-</p>
+                        </div>
+                        <div>
+                            <p class="text-xs text-slate-400 uppercase font-bold tracking-wider">Lab</p>
+                            <p id="resLab" class="text-slate-800 font-medium">-</p>
+                        </div>
+                        <div>
+                            <p class="text-xs text-slate-400 uppercase font-bold tracking-wider">Status</p>
+                            <p class="text-emerald-600 font-medium">Confirmed</p>
+                        </div>
+                    </div>
+                    <div>
+                        <p class="text-xs text-slate-400 uppercase font-bold tracking-wider">Tests Booked</p>
+                        <p id="resTests" class="text-slate-800 font-medium">-</p>
+                    </div>
+                    <div class="bg-slate-50 p-3 rounded-lg text-[10px] text-slate-400 font-mono">
+                        Booked on: <span id="resTimestamp">-</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="fetchError" class="hidden mt-6 p-4 bg-rose-50 border border-rose-100 rounded-xl text-rose-800 text-sm">
+                No booking found matching those details. Please check and try again.
+            </div>
+        </div>
+
+        <!-- Apps Script Instructions (Informational) -->
+        <!-- <div class="mt-12 p-4 bg-blue-50 border border-blue-100 rounded-xl">
+            <p class="text-xs text-blue-800 font-medium mb-2 uppercase tracking-wide">Developer Setup</p>
+            <p class="text-xs text-blue-700 leading-relaxed">
+                To use this, create a Google Sheet, go to <b>Extensions > Apps Script</b>, paste the provided .gs code, and deploy as a <b>Web App</b> (execute as me, access to anyone). Update the <code>SCRIPT_URL</code> in this file's script section.
+            </p>
+        </div> -->
+    </div>
+
+    <script>
+        // REPLACE THIS WITH YOUR DEPLOYED APPS SCRIPT WEB APP URL
+        const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbypeGg6uK_zYsMMs3H3m9inh4641BZqmckg9FJCvpD_MAgcBSfrgrkECS36RuJkcFaZ/exec";
+
+        function switchTab(tab) {
+            const postSec = document.getElementById('section-post');
+            const getSec = document.getElementById('section-get');
+            const postBtn = document.getElementById('tab-post');
+            const getBtn = document.getElementById('tab-get');
+
+            if (tab === 'post') {
+                postSec.classList.remove('hidden');
+                getSec.classList.add('hidden');
+                postBtn.className = "px-6 py-2 rounded-full font-medium transition-all bg-slate-900 text-white shadow-lg";
+                getBtn.className = "px-6 py-2 rounded-full font-medium transition-all bg-white text-slate-600 border border-slate-200";
+            } else {
+                getSec.classList.remove('hidden');
+                postSec.classList.add('hidden');
+                getBtn.className = "px-6 py-2 rounded-full font-medium transition-all bg-slate-900 text-white shadow-lg";
+                postBtn.className = "px-6 py-2 rounded-full font-medium transition-all bg-white text-slate-600 border border-slate-200";
+            }
+        }
+
+        // Generate Random Booking ID
+        function generateID() {
+            return 'MLB-' + Math.random().toString(36).substr(2, 6).toUpperCase();
+        }
+
+        // Handle POST Data
+        document.getElementById('bookingForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('submitBtn');
+            const loader = document.getElementById('submitLoader');
+            const successDiv = document.getElementById('postSuccess');
+            const bookingID = generateID();
+            
+            btn.disabled = true;
+            loader.classList.remove('hidden');
+            successDiv.classList.add('hidden');
+
+            const formData = new FormData(e.target);
+            const data = {
+                action: 'post',
+                bookingID: bookingID,
+                timestamp: new Date().toLocaleString(),
+                patientName: formData.get('patientName'),
+                phoneNumber: formData.get('phoneNumber'),
+                labSelection: formData.get('labSelection'),
+                bookingDate: formData.get('bookingDate'),
+                labTest: formData.get('labTest')
+            };
+
+            try {
+                // We use fetch with JSONP or no-cors/CORS depends on Apps Script deployment
+                // Best practice for Apps Script is to post via URL search params or JSON body
+                const response = await fetch(SCRIPT_URL, {
+                    method: 'POST',
+                    mode: 'no-cors', // Standard for Apps Script cross-origin
+                    cache: 'no-cache',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+
+                // Since we use no-cors, we can't read the response body reliably
+                // So we assume success if no error is thrown
+                document.getElementById('newBookingID').innerText = bookingID;
+                successDiv.classList.remove('hidden');
+                e.target.reset();
+            } catch (error) {
+                console.error('Error!', error.message);
+                alert('Something went wrong. Ensure SCRIPT_URL is correct.');
+            } finally {
+                btn.disabled = false;
+                loader.classList.add('hidden');
+            }
+        });
+
+        // Handle GET Data
+        async function fetchBooking() {
+            const id = document.getElementById('searchID').value.trim();
+            const phone = document.getElementById('searchPhone').value.trim();
+            const btn = document.getElementById('fetchBtn');
+            const loader = document.getElementById('fetchLoader');
+            const resultDiv = document.getElementById('bookingResult');
+            const errorDiv = document.getElementById('fetchError');
+
+            if(!id || !phone) {
+                alert("Please enter both ID and Phone Number");
+                return;
+            }
+
+            btn.disabled = true;
+            loader.classList.remove('hidden');
+            resultDiv.classList.add('hidden');
+            errorDiv.classList.add('hidden');
+
+            try {
+                const url = `${SCRIPT_URL}?action=get&bookingID=${id}&phoneNumber=${phone}`;
+                const response = await fetch(url);
+                const result = await response.json();
+
+                if (result.status === 'success') {
+                    const data = result.data;
+                    document.getElementById('resName').innerText = data.patientName;
+                    document.getElementById('resDate').innerText = data.bookingDate;
+                    document.getElementById('resLab').innerText = data.labSelection;
+                    document.getElementById('resTests').innerText = data.labTest;
+                    document.getElementById('resTimestamp').innerText = data.timestamp;
+                    resultDiv.classList.remove('hidden');
+                } else {
+                    errorDiv.classList.remove('hidden');
+                }
+            } catch (error) {
+                console.error('Error!', error.message);
+                errorDiv.innerText = "Network error. Is your Web App URL correct and deployed for 'Anyone'?";
+                errorDiv.classList.remove('hidden');
+            } finally {
+                btn.disabled = false;
+                loader.classList.add('hidden');
+            }
+        }
+    </script>
+</body>
+</html>
